@@ -55,7 +55,6 @@
       implicit none
       private
       public :: init_remap, horizontal_remap, make_masks
-      public :: remap_amin
 
       !-----------------------------------------------------------------
       ! Minimum category area for which remapping builds a tracer
