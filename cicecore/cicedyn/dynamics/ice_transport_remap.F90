@@ -56,34 +56,6 @@
       private
       public :: init_remap, horizontal_remap, make_masks
 
-      !-----------------------------------------------------------------
-      ! Minimum category area for which remapping builds a tracer
-      ! reconstruction (namelist `remap_amin`, dynamics_nml).
-      !
-      ! Remapping does not advect volume. It advects `aicen` and carries
-      ! thickness as the RATIO hice = vicen/aicen (ice_transport_driver.
-      ! F90:977, `w1 = c1/aim`), rebuilding vicen = aicen*hice after. That
-      ! division is guarded only at `puny` = 1e-11, so a category holding
-      ! a tiny but FAR larger area -- 1e-4 down to 1e-7 -- is reconstructed
-      ! from an ill-conditioned ratio, and the error returns amplified as
-      ! vicen = aicen*hice. Measured on WP-MIP 20240503: hin ran 54 m ->
-      ! 1.24e5 m over 9 days while aicen fell 0.061 -> 3.0e-7, until einit
-      ! (3.7e13 J/m2) exceeded what double precision can resolve against
-      ! the absolute tolerance in conservation_check_vthermo; the run
-      ! aborted at day 12.
-      !
-      ! Raising this leaves such categories out of `icells`, so
-      ! construct_fields never fills their mc/mx/my/tc/tx/ty -- they stay
-      ! at the c0 this module initialises them to -- and the category
-      ! contributes NO flux. It is left UNMOVED for that step, NOT zeroed:
-      ! aicen/vicen are state arrays, untouched here, so no area or mass
-      ! is lost and transport stays conservative.
-      !
-      ! <= puny reproduces the original behaviour exactly, which is the
-      ! default (c0).
-      !-----------------------------------------------------------------
-      real (kind=dbl_kind), public :: remap_amin = c0
-
       integer (kind=int_kind), parameter ::     &
          ngroups  = 6      ,&! number of groups of triangles that
                              ! contribute transports across each edge
@@ -963,7 +935,7 @@
          icells(n) = 0
          do j = 1, ny_block
          do i = 1, nx_block
-            if (mm(i,j,n) > max(remap_amin,puny)) then
+            if (mm(i,j,n) > puny) then
                icells(n) = icells(n) + 1
                ij = icells(n)
                indxi(ij,n) = i
@@ -1014,7 +986,7 @@
          icells(n) = 0
          do j = jlo-nghost+1, jhi+nghost-1
          do i = ilo-nghost+1, ihi+nghost-1
-            if (mm(i,j,n) > max(remap_amin,puny)) then
+            if (mm(i,j,n) > puny) then
                icells(n) = icells(n) + 1
                ij = icells(n)
                indxi(ij,n) = i

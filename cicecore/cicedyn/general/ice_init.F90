@@ -92,7 +92,6 @@
           history_deflate, history_chunksize, hist_time_axis
       use ice_flux, only: update_ocn_f, cpl_frazil, l_mpond_fresh
       use ice_flux, only: default_season
-      use ice_transport_remap, only: remap_amin
       use ice_flux, only: zlvs0
       use ice_flux_bgc, only: cpl_bgc
       use ice_forcing, only: &
@@ -250,7 +249,6 @@
         evp_algorithm,  elasticDamp,                                    &
         brlx,           arlx,           ssh_stress,                     &
         advection,      coriolis,       kridge,         ktransport,     &
-        remap_amin,                                                     &
         kstrength,      krdg_partic,    krdg_redist,    mu_rdg,         &
         e_yieldcurve,   e_plasticpot,   visc_method,                    &
         maxits_nonlin,  precond,        dim_fgmres,                     &
@@ -491,9 +489,6 @@
       cpl_frazil = 'fresh_ice_correction' ! type of coupling for frazil ice
       ustar_min = 0.005        ! minimum friction velocity for ocean heat flux (m/s)
       hi_min = p01             ! minimum ice thickness allowed (m)
-      remap_amin = c0          ! min category area for remapping's tracer
-                               ! reconstruction; <= puny (the default)
-                               ! reproduces the original behaviour
       iceruf = 0.0005_dbl_kind ! ice surface roughness at atmosphere interface (m)
       zlvs0  = c10             ! atm level height for scalars (T, Q) (m).
                                ! c10 reproduces the previously hardwired value;
@@ -1155,7 +1150,6 @@
       call broadcast_scalar(l_mpond_fresh,        master_task)
       call broadcast_scalar(ustar_min,            master_task)
       call broadcast_scalar(hi_min,               master_task)
-      call broadcast_scalar(remap_amin,           master_task)
       call broadcast_scalar(iceruf,               master_task)
       call broadcast_scalar(zlvs0,                master_task)
       call broadcast_scalar(iceruf_ocn,           master_task)
@@ -1309,16 +1303,6 @@
             write(nu_diag,*) subname//' ERROR: runtype unknown = ',trim(runtype)
          endif
          abort_list = trim(abort_list)//":1"
-      endif
-
-      if (remap_amin > 1.0e-3_dbl_kind) then
-         if (my_task == master_task) then
-            write(nu_diag,*) subname//' ERROR: remap_amin too large = ',remap_amin
-            write(nu_diag,*) subname//' ERROR: above 1e-3 this leaves a large part of'
-            write(nu_diag,*) subname//' ERROR: the pack unadvected, not just the'
-            write(nu_diag,*) subname//' ERROR: ill-conditioned categories it targets'
-         endif
-         abort_list = trim(abort_list)//":58"
       endif
 
       if (history_format /= 'cdf1'        .and. &
@@ -2345,7 +2329,6 @@
          write(nu_diag,1010) ' calc_strair      = ', calc_strair,' : calculate wind stress and speed'
          write(nu_diag,1010) ' rotate_wind      = ', rotate_wind,' : rotate wind/stress to computational grid'
          write(nu_diag,1010) ' formdrag         = ', formdrag,' : use form drag parameterization'
-         write(nu_diag,1000) ' remap_amin       = ', remap_amin, ' : min category area for remap tracer reconstruction'
          write(nu_diag,1000) ' iceruf           = ', iceruf, ' : ice surface roughness at atmosphere interface (m)'
          write(nu_diag,1000) ' zlvs0            = ', zlvs0, ' : atm level height for scalars (T, Q) (m)'
          write(nu_diag,1010) ' semi_implicit_Tsfc    = ', semi_implicit_Tsfc,' : surface temperature coupling option based on d(hf)/dTs'
