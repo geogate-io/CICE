@@ -289,6 +289,16 @@
       character (char_len), public :: &
          cpl_frazil      ! type of coupling for frazil ice, 'fresh_ice_correction','internal','external'
 
+      ! Atmosphere reference height for SCALARS (air temperature, humidity),
+      ! set from forcing_nml. The momentum height zlvl is imported from the
+      ! coupler (Sa_z), but zlvs has no coupler field and was previously
+      ! hardwired to 10 m -- wrong whenever the driving atmosphere supplies
+      ! 2 m T/q with 10 m winds, which understates the scalar transfer
+      ! coefficients rh/re in icepack's atmo_boundary_layer. Default c10
+      ! reproduces the historical hardwired behaviour bit-for-bit.
+      real (kind=dbl_kind), public :: &
+         zlvs0           ! atm level height for scalars (m)
+
       real (kind=dbl_kind), dimension (:,:,:,:), allocatable, public :: &
          meltsn      , & ! snow melt in category n (m)
          melttn      , & ! top melt in category n (m)
@@ -963,7 +973,7 @@
       ! fluxes received from atmosphere
       !-----------------------------------------------------------------
       zlvl  (:,:,:) = c10             ! atm level height (momentum) (m)
-      zlvs  (:,:,:) = c10             ! atm level height (scalar quantities) (m)
+      zlvs  (:,:,:) = zlvs0           ! atm level height (scalar quantities) (m), forcing_nml
       rhoa  (:,:,:) = 1.3_dbl_kind    ! air density (kg/m^3)
       uatm  (:,:,:) = c5              ! wind velocity    (m/s)
       vatm  (:,:,:) = c5
